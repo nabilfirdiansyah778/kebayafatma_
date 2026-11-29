@@ -1,0 +1,43 @@
+
+@import "tailwindcss";
+
+/* Animasi Halus untuk Semua Eleman */
+* {
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+:root {
+  --bg-color: #fcfcfd;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: black;
+  color: #1e293b;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  overflow-x: hidden;
+  width: 100%;
+}
+
+/* Kunci Efek Glass Aceternity */
+.glass-container {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.04);
+}
+
+/* Menimpa desain DatePicker bawaan agar lebar menyesuaikan wadah */
+.custom-calendar-wrapper .react-datepicker {
+  width: 100%;
+  border: none;
+}
+.custom-calendar-wrapper .react-datepicker__month-container {
+  width: 100%;
+}
+.custom-calendar-wrapper .react-datepicker__day--disabled {
+  color: #ef4444; /* red-500 */
+  text-decoration: line-through;
+}
