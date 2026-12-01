@@ -118,7 +118,7 @@ export default function Home() {
           {[
             { icon: Sparkles, title: "Bersih, Wangi & Siap Pakai", desc: "Setiap kebaya & heels dirawat secara higienis dan wangi sebelum diserahkan ke tanganmu." },
             { icon: CalendarCheck, title: "Cek Jadwal Real-Time", desc: "Pilih tanggal acaramu dan langsung lihat kebaya serta ukuran heels yang ready di tanggal tersebut." },
-            { icon: ShieldCheck, title: "Free Resize & Harga Ramah", desc: "Tersedia layanan free resize agar pas di badan, dengan harga sewa mulai Rp 75k - 100k saja." },
+            { icon: ShieldCheck, title: "Free Resize & Harga Ramah", desc: "Tersedia layanan free resize agar pas di badan, dengan harga sewa mulai Rp 100k saja." },
           ].map((item, idx) => (
             <div key={idx} className="flex items-start gap-4 p-5 rounded-2xl bg-[#FAF7F2] border border-[#EFE4D3]">
               <div className="p-3 rounded-xl bg-[#EFE6D5] text-[#9A7B4F] shrink-0">
