@@ -254,6 +254,19 @@ export const kebayaData = {
     kamisol: "Rp 15.000",
     images: ["/kebaya/W04.webp"],
   },
+  "W05": {
+    name: "Kebaya Signature W05",
+    category: "Seri Signature (W & PS)",
+    ld: "Max 104 cm (Free Resize)",
+    type: "Hijab / Non Hijab",
+    priceStart: "Rp 325.000",
+    packages: [
+      { label: "Atasan Only", price: "Rp 325.000" },
+      { label: "One Set", price: "Rp 350.000" },
+    ],
+    kamisol: "Rp 15.000",
+    images: ["/kebaya/W05.webp"],
+  },
   "PS01": {
     name: "Kebaya Pink Salmon",
     category: "Seri Signature (W & PS)",
@@ -414,19 +427,19 @@ export const kebayaData = {
     kamisol: "Rp 15.000",
     images: ["/kebaya/Kebaya bludru hitam.webp"],
   },
-  "ENCIM": {
-    name: "Kebaya Encim (Putih / Pink / Hijau)",
-    category: "Klasik & Gown",
-    ld: "Ready Size S, M, L, XL",
-    type: "Chat Admin untuk Pilihan Warna",
-    priceStart: "Rp 100.000",
-    packages: [
-      { label: "Kebaya + Hijab", price: "Rp 100.000" },
-      { label: "Kebaya + Hijab + Rok (Songket/Jarik)", price: "Rp 125.000" },
-    ],
-    kamisol: "Opsional",
-    images: ["/kebaya/W05.webp"],
-  },
+  // "ENCIM": {
+  //   name: "Kebaya Encim (Putih / Pink / Hijau)",
+  //   category: "Klasik & Gown",
+  //   ld: "Ready Size S, M, L, XL",
+  //   type: "Chat Admin untuk Pilihan Warna",
+  //   priceStart: "Rp 100.000",
+  //   packages: [
+  //     { label: "Kebaya + Hijab", price: "Rp 100.000" },
+  //     { label: "Kebaya + Hijab + Rok (Songket/Jarik)", price: "Rp 125.000" },
+  //   ],
+  //   kamisol: "Opsional",
+  //   images: ["/kebaya/W05.webp"],
+  // },
   "GOWN-01": {
     name: "Gown Ekor Panjang",
     category: "Klasik & Gown",
