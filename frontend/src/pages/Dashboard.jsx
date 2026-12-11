@@ -498,7 +498,7 @@ export default function Dashboard() {
                     excludeDates={excludeDateObjects}
                     dayClassName={(date) =>
                       activeBlockedDates.includes(format(date, 'yyyy-MM-dd'))
-                        ? "text-red-500 line-through bg-red-50 font-bold rounded-full"
+                        ? "!bg-red-100 !text-red-600 !line-through !font-bold rounded-full cursor-not-allowed"
                         : "rounded-full"
                     }
                   />
