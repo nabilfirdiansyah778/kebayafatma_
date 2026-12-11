@@ -1,4 +1,4 @@
-export const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyjkAyxXw0h_f3_YiP4eGoHl114x3xkHXdpPlWuAA_rxXIxkdPMj_k9epjdhKzKzf8H/exec";
+export const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwWecYBbyqflB-f0ohcggCIiubFL5lpKA5FfnNHksvFA8oI_1-DVrotsD6-dwZ6MCFO/exec";
 
 export const BUSINESS_INFO = {
   brand: "Kebaya Fatma",

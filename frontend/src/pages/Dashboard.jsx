@@ -44,7 +44,6 @@ export default function Dashboard() {
     if (isLogin) fetchData();
   }, [isLogin]);
 
-  // Filter dropdown kebaya berdasarkan pencarian
   const filteredKebayaEntries = useMemo(() => {
     const q = searchKebaya.toLowerCase();
     return Object.entries(kebayaData).filter(
@@ -61,7 +60,6 @@ export default function Dashboard() {
     }
   }, [filteredKebayaEntries]);
 
-  // Sinkronkan size heels jika model heels berubah (misal RWC hanya size 39)
   useEffect(() => {
     const sizes = heelsData[form.heelsCode]?.sizes || [];
     if (!sizes.includes(form.heelsSize) && sizes.length > 0) {
@@ -71,7 +69,7 @@ export default function Dashboard() {
 
   const fetchData = () => {
     setIsLoading(true);
-    fetch(WEB_APP_URL)
+    fetch(`${WEB_APP_URL}?t=${Date.now()}`)
       .then((res) => res.json())
       .then((data) => {
         setApiData(data || { kebaya: {}, heels: {} });
@@ -80,7 +78,6 @@ export default function Dashboard() {
       .catch(() => setIsLoading(false));
   };
 
-  // Tanggal terblokir masing-masing item
   const kebayaBlockedDates = useMemo(
     () => (includeKebaya ? apiData?.kebaya?.[form.kebayaCode]?.blockedDates || [] : []),
     [apiData, includeKebaya, form.kebayaCode]
@@ -92,7 +89,6 @@ export default function Dashboard() {
     return apiData?.heels?.[hKey]?.blockedDates || [];
   }, [apiData, includeHeels, form.heelsCode, form.heelsSize]);
 
-  // Gabungan tanggal terblokir untuk ditampilkan tercoret di kalender
   const activeBlockedDates = useMemo(() => {
     return Array.from(new Set([...kebayaBlockedDates, ...heelsBlockedDates]));
   }, [kebayaBlockedDates, heelsBlockedDates]);
@@ -102,15 +98,6 @@ export default function Dashboard() {
     [activeBlockedDates]
   );
 
-  // Cek apakah sebuah size heels bentrok dengan tanggal yang sedang dipilih
-  const isHeelsSizeBlocked = (hCode, sz) => {
-    if (!form.eventDate) return false;
-    const selected3Days = [0, 1, 2].map((i) => format(addDays(form.eventDate, i), 'yyyy-MM-dd'));
-    const blocked = apiData?.heels?.[`${hCode}-${sz}`]?.blockedDates || [];
-    return selected3Days.some((d) => blocked.includes(d));
-  };
-
-  // Validasi otomatis jika produk/size/mode diganti saat tanggal sudah dipilih
   useEffect(() => {
     if (!form.eventDate) {
       setDateError('');
@@ -134,6 +121,86 @@ export default function Dashboard() {
     }
   }, [form.eventDate, kebayaBlockedDates, heelsBlockedDates, includeKebaya, includeHeels]);
 
+  // === PINDAH KE ATAS SEBELUM if (!isLogin) ===
+  const displayBookings = useMemo(() => {
+    const rawItems = [];
+    Object.values(apiData.kebaya || {}).forEach((obj) => {
+      (obj.details || []).forEach((d) => rawItems.push({ ...d, itemType: 'kebaya' }));
+    });
+    Object.values(apiData.heels || {}).forEach((obj) => {
+      (obj.details || []).forEach((d) => rawItems.push({ ...d, itemType: 'heels' }));
+    });
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const baseFiltered = rawItems
+      .filter((b) => (b.name || '').toLowerCase().includes(searchClient.toLowerCase()))
+      .filter((b) => {
+        const d = new Date(b.dateISO || b.bookingStart);
+        return viewHistory ? d < today : d >= today;
+      });
+
+    if (filterType !== 'semua') {
+      return baseFiltered
+        .filter((b) => b.itemType === filterType)
+        .map((item, idx) => ({
+          groupKey: `${item.id || idx}-${item.itemType}`,
+          name: item.name,
+          phone: item.phone,
+          bookingStart: item.bookingStart,
+          blocks: item.blocks,
+          dateISO: item.dateISO,
+          note: item.note,
+          items: [item],
+        }))
+        .sort((a, b) => {
+          const da = new Date(a.dateISO || a.bookingStart);
+          const db = new Date(b.dateISO || b.bookingStart);
+          return viewHistory ? db - da : da - db;
+        });
+    }
+
+    const groupedMap = new Map();
+    baseFiltered.forEach((item, idx) => {
+      const idStr = String(item.id || '').trim();
+      const baseId = idStr ? idStr.replace(/^(KB|HL)-/, '') : `single-${idx}`;
+
+      if (!groupedMap.has(baseId)) {
+        const cleanNote = String(item.note || '')
+          .replace(/\s*\|\s*(\+Heels|Sepaket Kebaya).*$/i, '')
+          .replace(/^(\+Heels|Sepaket Kebaya).*$/i, '')
+          .trim();
+
+        groupedMap.set(baseId, {
+          groupKey: baseId,
+          name: item.name,
+          phone: item.phone,
+          bookingStart: item.bookingStart,
+          blocks: item.blocks,
+          dateISO: item.dateISO,
+          note: cleanNote === '-' ? '' : cleanNote,
+          items: [item],
+        });
+      } else {
+        groupedMap.get(baseId).items.push(item);
+      }
+    });
+
+    return Array.from(groupedMap.values()).sort((a, b) => {
+      const da = new Date(a.dateISO || a.bookingStart);
+      const db = new Date(b.dateISO || b.bookingStart);
+      return viewHistory ? db - da : da - db;
+    });
+  }, [apiData, filterType, searchClient, viewHistory]);
+
+  const isHeelsSizeBlocked = (hCode, sz) => {
+    if (!form.eventDate) return false;
+    const selected3Days = [0, 1, 2].map((i) => format(addDays(form.eventDate, i), 'yyyy-MM-dd'));
+    const blocked = apiData?.heels?.[`${hCode}-${sz}`]?.blockedDates || [];
+    return selected3Days.some((d) => blocked.includes(d));
+  };
+
   const handleDateChange = (date) => {
     if (!date) return;
     const selected3Days = [0, 1, 2].map((i) => format(addDays(date, i), 'yyyy-MM-dd'));
@@ -156,6 +223,7 @@ export default function Dashboard() {
     }
   };
 
+  // === EARLY RETURN LOGIN (AMAN SETELAH SEMUA HOOK) ===
   if (!isLogin) {
     return (
       <div className="flex justify-center items-center min-h-[75vh] bg-[#FAF7F2] px-4">
@@ -256,31 +324,6 @@ export default function Dashboard() {
         setIsLoading(false);
       });
   };
-
-  // Persiapan Daftar Klien
-  let allBookings = [];
-  Object.values(apiData.kebaya || {}).forEach((obj) => {
-    (obj.details || []).forEach((d) => allBookings.push({ ...d, itemType: 'kebaya' }));
-  });
-  Object.values(apiData.heels || {}).forEach((obj) => {
-    (obj.details || []).forEach((d) => allBookings.push({ ...d, itemType: 'heels' }));
-  });
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const filteredBookings = allBookings
-    .filter((b) => (filterType === 'semua' ? true : b.itemType === filterType))
-    .filter((b) => (b.name || '').toLowerCase().includes(searchClient.toLowerCase()))
-    .filter((b) => {
-      const d = new Date(b.dateISO || b.bookingStart);
-      return viewHistory ? d < today : d >= today;
-    })
-    .sort((a, b) => {
-      const da = new Date(a.dateISO || a.bookingStart);
-      const db = new Date(b.dateISO || b.bookingStart);
-      return viewHistory ? db - da : da - db;
-    });
 
   return (
     <div className="max-w-6xl mx-auto py-10 px-4 min-h-screen">
@@ -404,7 +447,6 @@ export default function Dashboard() {
                         ))}
                       </select>
 
-                      {/* Pilih Size dengan indikator bentrok */}
                       <div>
                         <p className="text-[10px] font-bold uppercase text-[#7D6C60] mb-1">
                           Pilih Size {form.eventDate ? '(Merah = Terbooking di tanggal ini)' : ''}
@@ -437,7 +479,7 @@ export default function Dashboard() {
                 </div>
               )}
 
-              {/* DATA KLIEN (CUKUP ISI 1X) */}
+              {/* DATA KLIEN */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <label className="block text-xs font-bold text-[#5A4B42] mb-1">Nama Klien *</label>
@@ -543,7 +585,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* === VIEW 2: DAFTAR JADWAL KLIEN === */}
+        {/* === VIEW 2: DAFTAR JADWAL KLIEN (SEPAKET DIGABUNG) === */}
         {activeTab === 'list' && (
           <div>
             <div className="flex flex-col md:flex-row justify-between items-center gap-3 mb-6 pb-4 border-b border-[#EFE4D3]">
@@ -584,50 +626,72 @@ export default function Dashboard() {
 
             {isLoading ? (
               <p className="text-center py-10 text-sm text-[#7D6C60]">Memuat jadwal...</p>
-            ) : filteredBookings.length === 0 ? (
+            ) : displayBookings.length === 0 ? (
               <p className="text-center py-14 text-sm text-[#7D6C60] bg-[#FAF7F2] rounded-2xl border border-dashed border-[#DCC7A6]">
                 Belum ada jadwal di kategori ini.
               </p>
             ) : (
               <div className="space-y-3">
-                {filteredBookings.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-2xl border border-[#EFE4D3] bg-[#FAF7F2]/60 flex flex-col md:flex-row md:items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="p-2.5 rounded-xl bg-white border border-[#E8DCC8] text-[#9A7B4F]">
-                        <CalIcon size={18} />
+                {displayBookings.map((group) => {
+                  const isBundle = group.items.length > 1;
+                  return (
+                    <div
+                      key={group.groupKey}
+                      className="p-4 rounded-2xl border border-[#EFE4D3] bg-[#FAF7F2]/60 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    >
+                      {/* TANGGAL */}
+                      <div className="flex items-center gap-3 md:w-52 shrink-0">
+                        <div className="p-2.5 rounded-xl bg-white border border-[#E8DCC8] text-[#9A7B4F]">
+                          <CalIcon size={18} />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-[#2C221E]">{group.bookingStart}</p>
+                          <span className="text-[11px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">
+                            Blokir: {group.blocks}
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-sm font-bold text-[#2C221E]">{item.bookingStart}</p>
-                        <span className="text-[11px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">
-                          Blokir: {item.blocks}
-                        </span>
-                      </div>
-                    </div>
 
-                    <div className="flex-1">
-                      <p className="font-bold text-[#2C221E] flex items-center gap-1.5">
-                        <User size={15} className="text-[#9A7B4F]" /> {item.name}
-                        <span className="text-xs font-normal text-[#7D6C60]">({item.phone || '-'})</span>
-                      </p>
-                      <div className="flex flex-wrap items-center gap-2 mt-1">
-                        <span
-                          className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${
-                            item.itemType === 'heels' ? 'bg-[#EFE6D5] text-[#8A6B3F]' : 'bg-[#2C221E] text-white'
-                          }`}
-                        >
-                          {item.itemType === 'heels'
-                            ? `Heels • ${item.code} (Size ${item.size})`
-                            : `Kebaya • ${item.code}`}
-                        </span>
-                        <span className="text-xs font-semibold text-[#5A4B42]">{item.productName}</span>
+                      {/* DATA KLIEN & ITEM */}
+                      <div className="flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-bold text-[#2C221E] flex items-center gap-1.5">
+                            <User size={15} className="text-[#9A7B4F]" /> {group.name}
+                          </p>
+                          <span className="text-xs font-normal text-[#7D6C60]">({group.phone || '-'})</span>
+                          {isBundle && (
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                              Sepaket
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          {group.items.map((sub, sIdx) => (
+                            <div key={sIdx} className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${
+                                  sub.itemType === 'heels'
+                                    ? 'bg-[#EFE6D5] text-[#8A6B3F] border border-[#DCC7A6]'
+                                    : 'bg-[#2C221E] text-white'
+                                }`}
+                              >
+                                {sub.itemType === 'heels'
+                                  ? `Heels • ${sub.code} (Size ${sub.size})`
+                                  : `Kebaya • ${sub.code}`}
+                              </span>
+                              <span className="text-xs font-semibold text-[#5A4B42]">{sub.productName}</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        {group.note && (
+                          <p className="text-xs text-[#7D6C60] pt-0.5">Catatan: {group.note}</p>
+                        )}
                       </div>
-                      {item.note && <p className="text-xs text-[#7D6C60] mt-1">Catatan: {item.note}</p>}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
